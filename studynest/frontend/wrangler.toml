@@ -1,0 +1,7 @@
+name = "studynest-web"
+compatibility_date = "2026-01-01"
+pages_build_output_dir = "dist"
+
+# Note: Express backend + Prisma + PostgreSQL/Supabase must be deployed separately
+# (e.g. Render, Railway, or Fly.io). Set VITE_API_URL in Cloudflare Pages settings
+# to point to your deployed Express API base URL (e.g. https://api.example.com/api).

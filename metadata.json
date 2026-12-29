@@ -1,0 +1,6 @@
+{
+  "name": "StudyNest",
+  "description": "Learn. Grow. Succeed. Full-stack educational course discovery platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,99 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  // Runtime connection string (supports Supabase Transaction Pooler port 6543 with ?pgbouncer=true)
+  url       = env("DATABASE_URL")
+  // Direct connection string used by Prisma Migrate (Supabase Session/Direct port 5432 or local Postgres)
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  STUDENT
+  INSTRUCTOR
+  ADMIN
+}
+
+enum DifficultyLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+model User {
+  id           String       @id @default(cuid())
+  name         String
+  email        String       @unique
+  passwordHash String
+  role         Role         @default(STUDENT)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  // One instructor can author many courses
+  coursesTaught Course[]     @relation("InstructorCourses")
+  // A student can enroll in many courses via Enrollment
+  enrollments   Enrollment[]
+
+  @@index([role])
+}
+
+model Course {
+  id           String          @id @default(cuid())
+  title        String
+  slug         String          @unique
+  description  String
+  category     String
+  level        DifficultyLevel
+  price        Decimal         @db.Decimal(10, 2)
+  instructorId String
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  // Prevent accidentally deleting an instructor while they still own courses
+  instructor   User            @relation("InstructorCourses", fields: [instructorId], references: [id], onDelete: Restrict)
+  lessons      Lesson[]
+  enrollments  Enrollment[]
+
+  @@index([category])
+  @@index([level])
+  @@index([instructorId])
+  @@index([category, level])
+  @@index([createdAt])
+}
+
+model Lesson {
+  id        String   @id @default(cuid())
+  title     String
+  content   String
+  videoUrl  String
+  order     Int
+  courseId  String
+  createdAt DateTime @default(now())
+
+  // Deleting a course cascades and removes all of its lessons
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  // Guarantee unique lesson sequencing within each course
+  @@unique([courseId, order])
+  @@index([courseId])
+}
+
+model Enrollment {
+  id                 String   @id @default(cuid())
+  studentId          String
+  courseId           String
+  enrolledAt         DateTime @default(now())
+  // Validated 0..100 at both DB level (CHECK constraint in migration.sql) and API layer
+  progressPercentage Int      @default(0)
+
+  // Deleting a student or course cascades and cleans up enrollment rows
+  student            User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course             Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  // Prevent duplicate enrollments for the same student and course
+  @@unique([studentId, courseId])
+  @@index([studentId])
+  @@index([courseId])
+}
