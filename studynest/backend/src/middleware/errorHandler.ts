@@ -109,6 +109,16 @@ export function errorHandler(
     return;
   }
 
+  if (err instanceof SyntaxError && 'status' in err && (err as { status?: number }).status === 400) {
+    res.status(400).json({
+      error: {
+        code: 'INVALID_JSON',
+        message: 'Request body must be valid JSON.',
+      },
+    });
+    return;
+  }
+
   console.error('Unhandled server error:', err);
   res.status(500).json({
     error: {

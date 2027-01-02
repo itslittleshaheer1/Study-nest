@@ -141,12 +141,15 @@ For local PostgreSQL, both variables simply point to `postgresql://USER:PASSWORD
 
 ## Security Considerations
 
-- **No Secrets in Source Control**: `.env.example` contains placeholders only; `.gitignore` blocks all real `.env` files, keys, and credentials.
-- **Credential Hashing**: Seed accounts hash passwords with `bcryptjs` (cost factor 10). Plaintext passwords are never stored in PostgreSQL.
+- **No Secrets in Source Control**: `.env.example` contains placeholders only; `.gitignore` blocks all real `.env` files, keys, and credentials. `AUTH_SECRET` falls back to a runtime `crypto.randomBytes(32)` key in memory when unset during development.
+- **Credential Hashing**: Registration and seed scripts hash passwords with `bcryptjs` (cost factor 10). Login performs a dummy bcrypt check for unknown emails to reduce user-enumeration timing signals. Plaintext passwords are never stored or logged.
+- **Session Handling & Revocation**: Authentication issues short-lived HMAC-SHA256 signed `Authorization: Bearer` tokens verified with `crypto.timingSafeEqual`. Tokens are stored strictly in React memory (never `localStorage` or `sessionStorage`) to limit XSS exposure, and `POST /api/auth/logout` revokes the token's `jti` immediately on the server.
+- **Role-Based Access Control (RBAC)**: Self-registration accepts only `STUDENT` or `INSTRUCTOR` (never `ADMIN`). Backend routes enforce `requireAuth` and `requireRole` plus resource-ownership checks (`studentId === req.user.id` for enrollments and `instructorId === req.user.id` for course creation/deletion). Frontend routes mirror this via `ProtectedView`.
+- **Rate Limiting**: `POST /api/auth/register` and `POST /api/auth/login` apply per-IP rate limiting (`429 RATE_LIMITED`) to curb brute-force attempts.
 - **Safe API Projections**: Public endpoints strictly project `id`, `name`, and `role` on instructors—`passwordHash` and private emails are never returned.
 - **SQL Injection Defense**: All database queries use Prisma's parameterized APIs.
-- **Input & URL Validation**: Query parameters and slugs are validated with Zod; frontend preview links reject non-`http:`/`https:` protocols before rendering `href` attributes.
-- **HTTP Hardening**: `helmet` sets defensive headers on the API, `frontend/public/_headers` sets security headers on Cloudflare Pages, and CORS permits only configured origins in `APP_URL`.
+- **Input & URL Validation**: Query parameters, auth payloads, and slugs are validated with Zod; frontend preview links reject non-`http:`/`https:` protocols before rendering `href` attributes.
+- **HTTP Hardening**: `helmet` sets defensive headers on the API, `frontend/public/_headers` sets security headers on Cloudflare Pages, and CORS permits only configured origins in `APP_URL` with `Authorization` header support.
 
 ## Future Scalability
 

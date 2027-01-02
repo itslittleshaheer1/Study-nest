@@ -1,5 +1,6 @@
 export type SeedRole = 'STUDENT' | 'INSTRUCTOR' | 'ADMIN';
 export type SeedLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
+export type SeedCourseStatus = 'DRAFT' | 'PUBLISHED';
 
 export interface SeedUser {
   name: string;
@@ -20,6 +21,7 @@ export interface SeedCourse {
   description: string;
   category: string;
   level: SeedLevel;
+  status: SeedCourseStatus;
   price: number;
   instructorEmail: string;
   lessons: SeedLesson[];
@@ -85,6 +87,7 @@ export const SEED_COURSES: SeedCourse[] = [
       'Design and ship end-to-end web applications using React, TypeScript, Express REST APIs, Prisma ORM, and relational PostgreSQL modeling with production deployment practices.',
     category: 'Web Development',
     level: 'INTERMEDIATE',
+    status: 'PUBLISHED',
     price: 79.0,
     instructorEmail: 'maya.chen@studynest.edu',
     lessons: [
@@ -132,6 +135,7 @@ export const SEED_COURSES: SeedCourse[] = [
       'Build predictable, maintainable frontend interfaces with strict TypeScript patterns, modular component composition, custom hooks, and responsive Tailwind CSS layouts.',
     category: 'Web Development',
     level: 'BEGINNER',
+    status: 'PUBLISHED',
     price: 49.0,
     instructorEmail: 'maya.chen@studynest.edu',
     lessons: [
@@ -172,6 +176,7 @@ export const SEED_COURSES: SeedCourse[] = [
       'Inspect real-world packet flows, harden TLS and HTTP API boundaries, detect lateral movement patterns, and build repeatable incident triage playbooks.',
     category: 'Cybersecurity',
     level: 'INTERMEDIATE',
+    status: 'PUBLISHED',
     price: 89.0,
     instructorEmail: 'devon.brooks@studynest.edu',
     lessons: [
@@ -212,6 +217,7 @@ export const SEED_COURSES: SeedCourse[] = [
       'Learn identity-first access control, password hashing standards, least-privilege database roles, and secret hygiene essentials for modern cloud software.',
     category: 'Cybersecurity',
     level: 'BEGINNER',
+    status: 'PUBLISHED',
     price: 59.0,
     instructorEmail: 'devon.brooks@studynest.edu',
     lessons: [
@@ -245,6 +251,7 @@ export const SEED_COURSES: SeedCourse[] = [
       'Bridge statistical modeling and reliable backend software: feature pipelines, evaluation harnesses, experiment reproducibility, and latency-aware inference APIs.',
     category: 'Artificial Intelligence',
     level: 'ADVANCED',
+    status: 'PUBLISHED',
     price: 119.0,
     instructorEmail: 'maya.chen@studynest.edu',
     lessons: [
@@ -292,6 +299,7 @@ export const SEED_COURSES: SeedCourse[] = [
       'Master containerized Node.js deployments, Supabase & managed PostgreSQL connection pooling, CI quality gates, and global edge delivery with Cloudflare Pages.',
     category: 'Cloud Computing',
     level: 'ADVANCED',
+    status: 'PUBLISHED',
     price: 99.0,
     instructorEmail: 'devon.brooks@studynest.edu',
     lessons: [
@@ -322,6 +330,60 @@ export const SEED_COURSES: SeedCourse[] = [
           'Run type checks, ESLint, Prettier checks, and schema validation on every pull request alongside clean health checks and structured logs.',
         videoUrl: 'https://videos.studynest.edu/cloud-devops/04-ci-observability',
         order: 4,
+      },
+    ],
+  },
+  {
+    title: 'PostgreSQL Performance & Indexing',
+    slug: 'postgresql-performance-indexing',
+    description:
+      'Analyze query plans with EXPLAIN, design composite B-tree and partial indexes, eliminate N+1 bottlenecks in Prisma, and tune connection pooling for production workloads.',
+    category: 'Web Development',
+    level: 'ADVANCED',
+    status: 'DRAFT',
+    price: 89.0,
+    instructorEmail: 'maya.chen@studynest.edu',
+    lessons: [
+      {
+        title: 'Reading EXPLAIN ANALYZE Query Plans',
+        content:
+          'Interpret sequential scans, index scans, join strategies, and buffer hit counts to locate expensive queries quickly.',
+        videoUrl: 'https://videos.studynest.edu/pg-perf/01-explain-analyze',
+        order: 1,
+      },
+      {
+        title: 'Composite, Partial & Covering Indexes',
+        content:
+          'Select optimal column ordering for multi-predicate filters while keeping write amplification and index bloat low.',
+        videoUrl: 'https://videos.studynest.edu/pg-perf/02-indexing-patterns',
+        order: 2,
+      },
+    ],
+  },
+  {
+    title: 'API Security & Hardening Workshop',
+    slug: 'api-security-hardening-workshop',
+    description:
+      'Hands-on defense against broken object-level authorization, injection flaws, replay attacks, and misconfigured CORS policies in Express and REST backends.',
+    category: 'Cybersecurity',
+    level: 'INTERMEDIATE',
+    status: 'DRAFT',
+    price: 69.0,
+    instructorEmail: 'devon.brooks@studynest.edu',
+    lessons: [
+      {
+        title: 'Preventing Broken Object-Level Authorization',
+        content:
+          'Verify resource ownership on every mutating and private read endpoint instead of relying on hidden frontend controls.',
+        videoUrl: 'https://videos.studynest.edu/api-sec/01-bola-defense',
+        order: 1,
+      },
+      {
+        title: 'Strict Payload Validation & Rate Limiting',
+        content:
+          'Combine Zod schemas, body size caps, and route-level throttling to block malformed requests and brute-force abuse.',
+        videoUrl: 'https://videos.studynest.edu/api-sec/02-validation-throttling',
+        order: 2,
       },
     ],
   },

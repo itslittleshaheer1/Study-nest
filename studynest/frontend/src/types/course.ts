@@ -1,4 +1,5 @@
 export type DifficultyLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
+export type CourseStatus = 'DRAFT' | 'PUBLISHED';
 
 export interface PublicInstructor {
   id: string;
@@ -13,6 +14,7 @@ export interface CourseSummary {
   description: string;
   category: string;
   level: DifficultyLevel;
+  status: CourseStatus;
   price: number;
   instructor: PublicInstructor;
   lessonCount: number;
@@ -24,6 +26,16 @@ export interface CourseSummary {
 export interface Lesson {
   id: string;
   title: string;
+  content?: string;
+  videoUrl?: string;
+  order: number;
+  createdAt: string;
+  contentLocked?: boolean;
+}
+
+export interface FullLesson {
+  id: string;
+  title: string;
   content: string;
   videoUrl: string;
   order: number;
@@ -31,6 +43,8 @@ export interface Lesson {
 }
 
 export interface CourseDetail extends CourseSummary {
+  isEnrolled: boolean;
+  canViewLessonContent: boolean;
   lessons: Lesson[];
 }
 
@@ -43,6 +57,11 @@ export interface CourseFilters {
   search: string;
   category: string;
   level: string;
+}
+
+export interface ApiFieldError {
+  field: string;
+  message: string;
 }
 
 export interface ApiListResponse<T> {

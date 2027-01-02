@@ -3,7 +3,9 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import authRouter from './routes/authRoutes.js';
 import courseRouter from './routes/courseRoutes.js';
+import dashboardRouter from './routes/dashboardRoutes.js';
 import healthRouter from './routes/healthRoutes.js';
 
 export function createApp(): Express {
@@ -40,8 +42,8 @@ export function createApp(): Express {
 
       callback(new Error('CORS_ORIGIN_DENIED'));
     },
-    methods: ['GET', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Accept'],
+    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Accept', 'Authorization'],
     maxAge: 600,
   };
 
@@ -50,7 +52,9 @@ export function createApp(): Express {
 
   // Mount REST API endpoints
   app.use('/api', healthRouter);
+  app.use('/api/auth', authRouter);
   app.use('/api', courseRouter);
+  app.use('/api', dashboardRouter);
 
   // Centralized 404 & error handling
   app.use(notFoundHandler);

@@ -22,6 +22,11 @@ enum DifficultyLevel {
   ADVANCED
 }
 
+enum CourseStatus {
+  DRAFT
+  PUBLISHED
+}
+
 model User {
   id           String       @id @default(cuid())
   name         String
@@ -46,6 +51,7 @@ model Course {
   description  String
   category     String
   level        DifficultyLevel
+  status       CourseStatus    @default(DRAFT)
   price        Decimal         @db.Decimal(10, 2)
   instructorId String
   createdAt    DateTime        @default(now())
@@ -58,8 +64,10 @@ model Course {
 
   @@index([category])
   @@index([level])
+  @@index([status])
   @@index([instructorId])
   @@index([category, level])
+  @@index([status, category, level])
   @@index([createdAt])
 }
 

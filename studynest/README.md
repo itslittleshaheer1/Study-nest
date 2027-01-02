@@ -97,8 +97,8 @@ For **Supabase PostgreSQL**:
 ```bash
 npm run db:validate
 npm run db:generate
-npm run db:migrate:deploy   # Applies backend/prisma/migrations/20261228000000_init/migration.sql
-npm run db:seed             # Idempotently seeds 2 instructors, 6 students, 6 courses, 25 lessons, 14 enrollments
+npm run db:migrate:deploy   # Applies all Prisma migrations (init + course status)
+npm run db:seed             # Idempotently seeds 2 instructors, 6 students, 8 courses (6 published, 2 drafts), 29 lessons, 14 enrollments
 ```
 
 During active schema development against a local database, you can also run `npm run db:migrate` (`prisma migrate dev`).
@@ -137,14 +137,33 @@ npm run build
 
 ## API Documentation
 
+Full endpoint specs, role requirements, validation rules, and concrete request/response examples are documented in **[docs/API.md](docs/API.md)**.
+
 Base URL: `http://localhost:3000/api`
 
-| Method | Endpoint | Query Parameters | Description |
+| Method | Endpoint | Access | Description |
 | --- | --- | --- | --- |
-| `GET` | `/api/health` | — | Returns API health and database connectivity status (`200` or `503`). |
-| `GET` | `/api/courses` | `search`, `category`, `level` | Lists courses with public instructor details, lesson count, and enrollment count. |
-| `GET` | `/api/courses/:slug` | — | Returns full course details and ordered lessons (`order ASC`) for a valid kebab-case slug. |
-| `GET` | `/api/categories` | — | Lists unique categories with course counts. |
+| `GET` | `/api/health` | Public | Returns API health and database connectivity status (`200` or `503`). |
+| `GET` | `/api/courses` | Public (optional auth) | Lists `PUBLISHED` courses filtered by `search`, `category`, and `level`. |
+| `GET` | `/api/courses/:slug` | Public (optional auth) | Course detail & ordered lessons (titles only for non-enrolled visitors; `404` for unauthorized drafts). |
+| `GET` | `/api/categories` | Public | Lists unique categories with `PUBLISHED` course counts. |
+| `POST` | `/api/auth/register` | Public (rate-limited) | Registers a new `STUDENT` or `INSTRUCTOR` account with bcrypt-hashed password. |
+| `POST` | `/api/auth/login` | Public (rate-limited) | Verifies credentials and returns a short-lived signed Bearer session token. |
+| `POST` | `/api/auth/logout` | Authenticated | Revokes the active session token's `jti` on the server. |
+| `GET` | `/api/auth/me` | Authenticated | Returns the signed-in user's safe profile (never `passwordHash`). |
+| `GET` | `/api/student/enrollments` | `STUDENT` only | Lists the authenticated student's own enrollments and progress. |
+| `POST` | `/api/student/enrollments` | `STUDENT` only | Enrolls the authenticated student in a `PUBLISHED` course (`409` duplicate, `404` draft). |
+| `PATCH` | `/api/student/enrollments/:courseId` | `STUDENT` only | Updates completion progress (`0–100` integer) for an owned enrollment. |
+| `GET` | `/api/instructor/courses` | `INSTRUCTOR` / `ADMIN` | Lists own courses (drafts + published) or all courses for `ADMIN`. |
+| `POST` | `/api/instructor/courses` | `INSTRUCTOR` / `ADMIN` | Creates a new `DRAFT` course owned strictly by the signed-in instructor. |
+| `PATCH` | `/api/instructor/courses/:id` | Owner / `ADMIN` | Updates validated course details (`title` 5–100 chars, `price >= 0`, etc.). |
+| `PATCH` | `/api/instructor/courses/:id/publish` | Owner / `ADMIN` | Toggles course status between `DRAFT` and `PUBLISHED`. |
+| `DELETE` | `/api/instructor/courses/:id` | Owner / `ADMIN` | Deletes a course and cascades lessons/enrollments. |
+| `GET` | `/api/instructor/courses/:courseId/lessons` | Owner / `ADMIN` | Lists full ordered lessons inside a course. |
+| `POST` | `/api/instructor/courses/:courseId/lessons` | Owner / `ADMIN` | Adds a validated lesson (`http/https` video URL). |
+| `PATCH` | `/api/instructor/courses/:courseId/lessons/reorder` | Owner / `ADMIN` | Atomically reorders lessons inside a transaction. |
+| `PATCH` | `/api/instructor/courses/:courseId/lessons/:lessonId` | Owner / `ADMIN` | Updates an existing lesson. |
+| `DELETE` | `/api/instructor/courses/:courseId/lessons/:lessonId` | Owner / `ADMIN` | Deletes a lesson and re-normalizes remaining order values. |
 
 ### Example Request
 
@@ -238,6 +257,26 @@ git add README.md docs/screenshots/
 git commit -m "docs: add setup instructions and screenshots"
 ```
 
+## Recommended Day 3 Git Commits
+
+```bash
+git add backend/prisma/schema.prisma backend/prisma/migrations/ backend/prisma/seed-data.ts backend/prisma/seed.ts
+git commit -m "feat: add CourseStatus enum, migration, and draft seed courses"
+
+git add backend/src/services/accessPolicy.ts backend/src/middleware/
+git commit -m "feat: tighten validation schemas and add optionalAuth middleware"
+
+git add backend/src/services/ backend/src/controllers/ backend/src/routes/
+git commit -m "feat: implement ownership-checked course and lesson CRUD API"
+
+git add frontend/src/
+git commit -m "feat: build lesson manager, edit forms, and public course detail page"
+
+git add docs/API.md README.md backend/src/__tests__/courseManagement.test.ts
+git commit -m "docs: document complete REST API and add Day 3 unit tests"
+```
+
 ## Documentation
 
+- [REST API Contract](docs/API.md)
 - [Architecture & Database Design](docs/ARCHITECTURE.md)

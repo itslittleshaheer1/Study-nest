@@ -9,6 +9,7 @@ import { FeaturedCourses } from '../components/FeaturedCourses';
 import { HeroArtwork } from '../components/HeroArtwork';
 import { useCourses } from '../hooks/useCourses';
 import { useDebounce } from '../hooks/useDebounce';
+import type { AppView } from '../types/auth';
 import type { CourseSummary } from '../types/course';
 
 const LEVEL_OPTIONS = [
@@ -18,11 +19,24 @@ const LEVEL_OPTIONS = [
   { value: 'ADVANCED', label: 'Advanced' },
 ];
 
-export function HomePage() {
+interface HomePageProps {
+  onNavigate?: (view: AppView) => void;
+  onOpenCourse?: (slug: string) => void;
+}
+
+export function HomePage({ onNavigate, onOpenCourse }: HomePageProps = {}) {
   const [searchInput, setSearchInput] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedLevel, setSelectedLevel] = useState('ALL');
   const [activeCourse, setActiveCourse] = useState<CourseSummary | null>(null);
+
+  const handleSelectCourse = (course: CourseSummary) => {
+    if (onOpenCourse) {
+      onOpenCourse(course.slug);
+    } else {
+      setActiveCourse(course);
+    }
+  };
 
   const debouncedSearch = useDebounce(searchInput, 200);
 
@@ -196,7 +210,7 @@ export function HomePage() {
       </section>
 
       {/* Featured Courses */}
-      <FeaturedCourses courses={featuredCourses} onSelect={setActiveCourse} />
+      <FeaturedCourses courses={featuredCourses} onSelect={handleSelectCourse} />
 
       {/* Full Course Catalog */}
       <section
@@ -328,7 +342,7 @@ export function HomePage() {
             {!isLoading && !error && courses.length > 0 && (
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {courses.map((course) => (
-                  <CourseCard key={course.id} course={course} onSelect={setActiveCourse} />
+                  <CourseCard key={course.id} course={course} onSelect={handleSelectCourse} />
                 ))}
               </div>
             )}
@@ -420,7 +434,12 @@ export function HomePage() {
       </section>
 
       {/* Live Course Detail Modal */}
-      <CourseDetailModal course={activeCourse} onClose={() => setActiveCourse(null)} />
+      <CourseDetailModal
+        course={activeCourse}
+        onClose={() => setActiveCourse(null)}
+        onNavigate={onNavigate}
+        onEnrolled={refetch}
+      />
     </>
   );
 }

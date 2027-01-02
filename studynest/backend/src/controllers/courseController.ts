@@ -10,7 +10,9 @@ export async function getCoursesHandler(
 ): Promise<void> {
   try {
     const query = courseQuerySchema.parse(req.query);
-    const courses = await listCourses(query);
+    const includeDrafts = req.query.includeDrafts === 'true';
+    const actor = req.user ? { id: req.user.id, role: req.user.role } : undefined;
+    const courses = await listCourses(query, actor, includeDrafts);
 
     res.status(200).json({
       data: courses,
@@ -35,7 +37,8 @@ export async function getCourseBySlugHandler(
 ): Promise<void> {
   try {
     const slug = courseSlugSchema.parse(req.params.slug);
-    const course = await getCourseBySlug(slug);
+    const actor = req.user ? { id: req.user.id, role: req.user.role } : undefined;
+    const course = await getCourseBySlug(slug, actor);
 
     if (!course) {
       throw new AppError('Course not found.', 404, 'COURSE_NOT_FOUND');

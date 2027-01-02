@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, ExternalLink, Loader2, Users, X } from 'lucide-react';
-import { fetchCourseBySlug } from '../services/api';
+import { BookOpen, CheckCircle2, ExternalLink, Loader2, Users, X } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { enrollInCourse, fetchCourseBySlug } from '../services/api';
+import type { AppView } from '../types/auth';
 import type { CourseDetail, CourseSummary } from '../types/course';
 import {
   formatDifficultyLabel,
@@ -14,14 +16,29 @@ import { CourseThumbnail } from './CourseThumbnail';
 interface CourseDetailModalProps {
   course: CourseSummary | null;
   onClose: () => void;
+  onNavigate?: (view: AppView) => void;
+  enrolledCourseIds?: string[];
+  onEnrolled?: (courseId: string) => void;
 }
 
-export function CourseDetailModal({ course, onClose }: CourseDetailModalProps) {
+export function CourseDetailModal({
+  course,
+  onClose,
+  onNavigate,
+  enrolledCourseIds = [],
+  onEnrolled,
+}: CourseDetailModalProps) {
+  const { user, isAuthenticated } = useAuth();
   const [detail, setDetail] = useState<CourseDetail | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [isEnrolling, setIsEnrolling] = useState<boolean>(false);
+  const [enrollMessage, setEnrollMessage] = useState<string | null>(null);
+  const [justEnrolled, setJustEnrolled] = useState<boolean>(false);
 
   useEffect(() => {
+    setEnrollMessage(null);
+    setJustEnrolled(false);
     if (!course) {
       setDetail(null);
       setError(null);
@@ -170,7 +187,8 @@ export function CourseDetailModal({ course, onClose }: CourseDetailModalProps) {
             {!isLoading && !error && displayed && (
               <ol className="mt-4 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
                 {displayed.lessons.map((lesson) => {
-                  const hasSafeVideo = isSafeHttpUrl(lesson.videoUrl);
+                  const hasSafeVideo =
+                    !lesson.contentLocked && Boolean(lesson.videoUrl) && isSafeHttpUrl(lesson.videoUrl!);
                   return (
                     <li
                       key={lesson.id}
@@ -184,12 +202,14 @@ export function CourseDetailModal({ course, onClose }: CourseDetailModalProps) {
                           <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                             {lesson.title}
                           </h4>
-                          <p className="mt-1 text-xs leading-relaxed text-slate-600 sm:text-sm dark:text-slate-400">
-                            {lesson.content}
-                          </p>
+                          {lesson.content && (
+                            <p className="mt-1 text-xs leading-relaxed text-slate-600 sm:text-sm dark:text-slate-400">
+                              {lesson.content}
+                            </p>
+                          )}
                         </div>
                       </div>
-                      {hasSafeVideo && (
+                      {hasSafeVideo && lesson.videoUrl && (
                         <a
                           href={lesson.videoUrl}
                           target="_blank"
@@ -209,14 +229,90 @@ export function CourseDetailModal({ course, onClose }: CourseDetailModalProps) {
         </div>
 
         {/* Footer */}
-        <div className="flex shrink-0 items-center justify-end gap-3 border-t border-slate-200 bg-slate-50 px-5 py-4 sm:px-6 dark:border-slate-800 dark:bg-slate-900/90">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:bg-blue-600 dark:hover:bg-blue-500 dark:focus-visible:ring-offset-slate-900"
-          >
-            Done
-          </button>
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-5 py-4 sm:px-6 dark:border-slate-800 dark:bg-slate-900/90">
+          <div className="min-w-0 text-xs text-slate-600 dark:text-slate-400">
+            {enrollMessage && (
+              <span
+                className={
+                  justEnrolled
+                    ? 'inline-flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-400'
+                    : 'font-medium text-red-700 dark:text-red-400'
+                }
+              >
+                {justEnrolled && <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                {enrollMessage}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            {!isAuthenticated && onNavigate && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onNavigate('login');
+                }}
+                className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
+              >
+                Sign in to enroll
+              </button>
+            )}
+
+            {isAuthenticated && user?.role === 'STUDENT' && (
+              <>
+                {enrolledCourseIds.includes(course.id) || justEnrolled ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onNavigate?.('student');
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-700"
+                  >
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    Go to My Learning
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={isEnrolling}
+                    onClick={async () => {
+                      setIsEnrolling(true);
+                      setEnrollMessage(null);
+                      try {
+                        await enrollInCourse(course.id);
+                        setJustEnrolled(true);
+                        setEnrollMessage('Enrolled! Track progress in My Learning.');
+                        onEnrolled?.(course.id);
+                      } catch (err) {
+                        const msg =
+                          err instanceof Error ? err.message : 'Unable to complete enrollment.';
+                        setEnrollMessage(msg);
+                        if (msg.toLowerCase().includes('already enrolled')) {
+                          setJustEnrolled(true);
+                        }
+                      } finally {
+                        setIsEnrolling(false);
+                      }
+                    }}
+                    className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-60"
+                  >
+                    {isEnrolling && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                    Enroll now
+                  </button>
+                )}
+              </>
+            )}
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:bg-slate-800 dark:hover:bg-slate-700 dark:focus-visible:ring-offset-slate-900"
+            >
+              Done
+            </button>
+          </div>
         </div>
       </div>
     </div>
